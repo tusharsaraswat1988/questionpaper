@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, RotateCcw, Loader2, Image, Edit2, Check, AlertCircle, RefreshCcw } from 'lucide-react';
+import { Input, Select } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
 import { Card, CardBody } from '../components/ui/Card';
 import { FileUpload } from '../components/ui/FileUpload';
@@ -33,6 +34,10 @@ export function QuestionUploadScreen() {
     timeoutJobs,
     cancelJob,
     getJob,
+    provider,
+    setProvider,
+    sarvamApiKey,
+    setSarvamApiKey,
   } = useOCR();
 
   useEffect(() => {
@@ -228,6 +233,43 @@ export function QuestionUploadScreen() {
               />
             </div>
 
+            {/* OCR Provider Selection */}
+            <Card>
+              <CardBody className="p-4">
+                <div className="flex items-center justify-between mb-3">
+                  <h4 className="font-medium text-gray-900 text-sm">OCR Engine</h4>
+                  <span className={`text-xs px-2 py-1 rounded-full ${
+                    provider === 'sarvam' ? 'bg-amber-100 text-amber-700' : 'bg-blue-100 text-blue-700'
+                  }`}>
+                    {provider === 'sarvam' ? 'Sarvam Vision (Handwritten)' : 'Tesseract.js (Printed)'}
+                  </span>
+                </div>
+                <Select
+                  value={provider}
+                  onChange={(e) => setProvider(e.target.value as 'tesseract' | 'sarvam')}
+                  options={[
+                    { value: 'tesseract', label: 'Tesseract.js — Local, best for printed text' },
+                    { value: 'sarvam', label: 'Sarvam Vision — API, best for handwritten text' },
+                  ]}
+                />
+                {provider === 'sarvam' && (
+                  <div className="mt-4">
+                    <Input
+                      label="Sarvam API Key"
+                      type="password"
+                      value={sarvamApiKey}
+                      onChange={(e) => setSarvamApiKey(e.target.value)}
+                      placeholder="Enter your Sarvam API key (sk-...)"
+                      disabled={isProcessing}
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      Get your API key from <a href="https://sarvam.ai" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">sarvam.ai</a>. Required for handwritten OCR.
+                    </p>
+                  </div>
+                )}
+              </CardBody>
+            </Card>
+
             <FileUpload
               files={files}
               onFilesChange={handleFilesChange}
@@ -287,10 +329,14 @@ export function QuestionUploadScreen() {
                     variant="outline"
                     size="sm"
                     onClick={handleStartOCR}
-                    disabled={isProcessing || ocrCompleteCount === files.filter(f => f.type.startsWith('image/')).length}
+                    disabled={
+                      isProcessing ||
+                      ocrCompleteCount === files.filter(f => f.type.startsWith('image/')).length ||
+                      (provider === 'sarvam' && !sarvamApiKey)
+                    }
                   >
                     {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
-                    Re-run OCR
+                    Re-run {provider === 'sarvam' ? 'Sarvam Vision' : 'OCR'}
                   </Button>
                 )}
                 {!ocrCompleteCount && files.some(f => f.type.startsWith('image/')) && (
@@ -298,11 +344,20 @@ export function QuestionUploadScreen() {
                     variant="primary"
                     size="sm"
                     onClick={handleStartOCR}
-                    disabled={isProcessing}
+                    disabled={isProcessing || (provider === 'sarvam' && !sarvamApiKey)}
                   >
                     {isProcessing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Image className="w-4 h-4" />}
-                    Transcribe Images
+                    {provider === 'sarvam'
+                      ? 'Transcribe with Sarvam Vision'
+                      : 'Transcribe Images'}
                   </Button>
+                )}
+                {provider === 'sarvam' && !sarvamApiKey && files.some(f => f.type.startsWith('image/')) && (
+                  <div className="mt-2 p-3 bg-amber-50 border border-amber-200 rounded-md">
+                    <p className="text-xs text-amber-800">
+                      Please enter your Sarvam API key to transcribe handwritten images.
+                    </p>
+                  </div>
                 )}
               </div>
 
@@ -543,4 +598,16 @@ function OCRFileCard({ file, job, onEditText, onUpdateQuality, onRetry }: OCRFil
             className="input input-sm text-xs py-1 px-2"
             aria-label={`Quality status for ${file.name}`}
           >
-            <option v
+            <option value="pending">Pending</option>
+            <option value="clear">Clear</option>
+            <option value="blurry">Blurry</option>
+            <option value="low_resolution">Low Resolution</option>
+            <option value="cropped">Cropped</option>
+            <option value="shadow">Shadow</option>
+            <option value="rotated">Rotated</option>
+          </select>
+        </div>
+      </CardBody>
+    </div>
+  );
+}
