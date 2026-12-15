@@ -102,7 +102,7 @@ function sarvamResultToOCRResult(sarvam: SarvamResult): OCRResult {
 export function useOCR() {
   const [jobs, setJobs] = useState<OCRJob[]>([]);
   const [provider, setProvider] = useState<OCRProvider>('tesseract');
-  const [sarvamApiKey, setSarvamApiKey] = useState<string>('');
+  const [sarvamApiKey, setSarvamApiKey] = useState<string>('sk_5x4041e9_xGwQW6xh4rRaUW8BieDJrRBK');
   const activeWorkers = useRef<Map<string, AbortController>>(new Map());
   const sarvamClients = useRef<Map<string, SarvamOCR>>(new Map());
 
